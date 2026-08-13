@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>가게이음 — 폐업 준비, 한 곳에서</title>
+<link rel="stylesheet" as="style" crossorigin
+  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<style>
+  :root {
+    --accent: #FF5C00;
+    --accent-dark: #D94E00;
+    --text: #111111;
+    --muted: #6B6B6B;
+    --border: #ECECEC;
+    --bg: #FFFFFF;
+    --card: #FAFAFA;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding: 24px 20px 40px;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    min-height: 24px;
+  }
+  .logo { font-size: 20px; font-weight: 700; }
+  .logo span { color: var(--accent); }
+  .crumb { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .back-link {
+    font-size: 14px;
+    color: var(--muted);
+    background: none;
+    border: none;
+    padding: 0 0 16px;
+    cursor: pointer;
+    text-align: left;
+    display: none;
+  }
+  .back-link.show { display: block; }
+  .screen { display: none; flex: 1; flex-direction: column; }
+  .screen.active { display: flex; }
+  h1 { font-size: 24px; font-weight: 700; line-height: 1.4; margin: 0 0 8px; }
+  .sub { font-size: 15px; color: var(--muted); line-height: 1.6; margin: 0 0 24px; }
+  label { display: block; font-size: 15px; font-weight: 600; margin: 18px 0 8px; }
+  select, input[type="text"], input[type="number"], input[type="tel"], textarea {
+    width: 100%;
+    font-size: 16px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-family: inherit;
+    resize: none;
+  }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .error { font-size: 13px; color: #C62828; margin-top: 6px; display: none; }
+  .error.show { display: block; }
+  .btn {
+    display: block; width: 100%; padding: 16px 20px; border-radius: 999px;
+    border: none; background: var(--accent); color: #FFFFFF;
+    font-size: 17px; font-weight: 700; font-family: inherit; cursor: pointer;
+    text-align: center; margin-top: 28px;
+  }
+  .btn:active { background: var(--accent-dark); }
+  .btn.secondary { background: #FFFFFF; color: var(--accent); border: 1.5px solid var(--accent); }
+  .text-link {
+    display: block; text-align: center; margin-top: 14px; font-size: 14px;
+    color: var(--muted); background: none; border: none; cursor: pointer; font-family: inherit;
+  }
+  .spacer { flex: 1; }
+
+  /* 홈 화면 */
+  .hero { margin-bottom: 22px; }
+  .hero h1 { font-size: 25px; }
+  .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cat-tile {
+    position: relative;
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 14px;
+    background: var(--card);
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+  }
+  .cat-tile.wide { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; }
+  .cat-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: #FFF1E8; color: var(--accent-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; margin-bottom: 12px;
+  }
+  .cat-tile.wide .cat-icon { margin-bottom: 0; flex-shrink: 0; }
+  .cat-badge {
+    position: absolute; top: 14px; right: 14px;
+    font-size: 11px; font-weight: 700; color: #fff;
+    background: var(--accent); border-radius: 999px; padding: 3px 9px;
+  }
+  .cat-name { font-size: 15.5px; font-weight: 700; margin-bottom: 3px; }
+  .cat-tag { font-size: 12.5px; color: var(--muted); }
+
+  /* 진단 결과 */
+  .result-total { background: var(--card); border-radius: 16px; padding: 22px 20px; margin-bottom: 18px; }
+  .result-total .label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .result-total .value { font-size: 22px; font-weight: 700; color: var(--accent-dark); line-height: 1.4; }
+  .breakdown { border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 18px; }
+  .breakdown-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 16px; border-bottom: 1px solid var(--border); gap: 12px; }
+  .breakdown-row:last-child { border-bottom: none; }
+  .breakdown-row .name { font-size: 14.5px; font-weight: 600; white-space: nowrap; }
+  .breakdown-row .amt-wrap { text-align: right; }
+  .breakdown-row .amt { font-size: 15px; font-weight: 700; }
+  .breakdown-row .note { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .disclaimer { font-size: 12px; color: var(--muted); background: var(--card); border-radius: 10px; padding: 12px 14px; line-height: 1.6; margin-bottom: 8px; }
+
+  /* 요청폼 */
+  .context-box {
+    display: flex; align-items: center; gap: 10px;
+    background: #FFF1E8; border-radius: 12px; padding: 12px 14px; margin-bottom: 20px;
+  }
+  .context-box .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .context-box p { margin: 0; font-size: 13px; color: var(--accent-dark); font-weight: 600; }
+  .checkbox-row { display: flex; align-items: flex-start; gap: 10px; background: var(--card); border-radius: 12px; padding: 14px 16px; margin-top: 18px; }
+  .checkbox-row input { margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; }
+  .checkbox-row .txt { font-size: 13px; line-height: 1.6; color: var(--muted); }
+
+  /* 업체 미리보기 */
+  .preview-note { font-size: 12px; color: var(--muted); background: var(--card); border-radius: 10px; padding: 12px 14px; line-height: 1.6; margin-bottom: 16px; }
+  .card-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
+  .vendor-card { border: 1.5px solid var(--border); border-radius: 14px; padding: 16px; }
+  .vendor-card .v-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .vendor-card .v-name { font-size: 15.5px; font-weight: 700; }
+  .badge { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #FFF1E8; color: var(--accent-dark); }
+  .v-row { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+  .v-row b { color: var(--text); font-weight: 600; }
+  .v-rating { font-size: 12.5px; color: var(--accent-dark); font-weight: 600; margin-top: 4px; }
+
+  /* 지원사업 모아보기 */
+  .grant-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .grant-row:last-child { border-bottom: none; }
+  .grant-row .g-title { font-size: 14px; font-weight: 600; line-height: 1.4; margin-bottom: 4px; }
+  .grant-row .g-region { font-size: 12.5px; color: var(--muted); }
+  .grant-dday { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #FFF1E8; color: var(--accent-dark); white-space: nowrap; flex-shrink: 0; }
+  .grant-dday.urgent { background: #FCEBEB; color: #A32D2D; }
+
+  .done-wrap { text-align: center; padding: 40px 0; }
+  .done-wrap .icon { font-size: 44px; margin-bottom: 16px; }
+  .done-wrap h2 { font-size: 20px; margin: 0 0 10px; }
+  .done-wrap p { font-size: 14.5px; color: var(--muted); line-height: 1.7; margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="logo" id="logoArea">가게<span>이음</span></div>
+    <div class="crumb" id="crumbLabel" style="display:none;"></div>
+  </div>
+
+  <button class="back-link" id="backBtn" onclick="goBack()">‹ 이전</button>
+
+  <!-- 홈 -->
+  <section class="screen active" data-screen="home">
+    <div class="hero">
+      <h1>폐업 준비,<br>뭐부터 해야 할지 골라보세요</h1>
+      <p class="sub">필요한 것만 눌러서 요청하면, 검증된 업체가 연락드려요.</p>
+    </div>
+    <div class="cat-grid" id="catGrid"></div>
+  </section>
+
+  <!-- 권리금 진단 - 정보입력 -->
+  <section class="screen" data-screen="appraisal-form">
+    <h1>우리 가게 권리금,<br>지금 얼마가 적정할까?</h1>
+    <p class="sub">가게 정보를 입력하면 적정 권리금 범위를 바로 보여드려요.</p>
+
+    <label for="industry">업종</label>
+    <select id="industry">
+      <option value="카페">카페</option>
+      <option value="음식점" selected>음식점</option>
+      <option value="주점">주점</option>
+      <option value="미용실">미용실</option>
+      <option value="편의점">편의점</option>
+      <option value="기타">기타</option>
+    </select>
+
+    <label for="pyeong">평수</label>
+    <input type="number" id="pyeong" placeholder="예) 15" min="1" max="200">
+
+    <label for="address">주소</label>
+    <input type="text" id="address" placeholder="예) 서울 마포구 동교동">
+    <div class="hint">상권등급 자동 판별에 쓰여요</div>
+
+    <label for="revenue">월평균 매출 (원)</label>
+    <input type="number" id="revenue" placeholder="예) 20000000" min="0">
+
+    <label for="profit">월평균 순이익 (원)</label>
+    <input type="number" id="profit" placeholder="예) 3000000" min="0">
+
+    <label for="investment">인테리어·설비 투자액 (원)</label>
+    <input type="number" id="investment" placeholder="예) 50000000" min="0">
+
+    <label for="months">투자 후 경과 개월</label>
+    <input type="number" id="months" placeholder="예) 24" min="0" max="120">
+
+    <div class="error" id="formError">모든 항목을 채워주세요.</div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="runDiagnosis()">진단 시작하기</button>
+  </section>
+
+  <!-- 권리금 진단 - 결과 -->
+  <section class="screen" data-screen="appraisal-result">
+    <h1>적정 권리금 범위예요</h1>
+    <p class="sub">아래 세 가지 항목을 더해서 계산했어요.</p>
+
+    <div class="result-total">
+      <div class="label">적정 권리금 범위</div>
+      <div class="value" id="totalRange">-</div>
+    </div>
+
+    <div class="breakdown" id="breakdownList"></div>
+
+    <div class="disclaimer">
+      바닥권리금은 실거래 신고 대상이 아니라 상권등급 기반 추정치예요. 오차범위가 ±30% 이상 날 수 있으니 참고용으로만 봐주세요. 가게이음은 법률·세무 자문을 제공하지 않아요.
+    </div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="goToVendorPreview('realestate', true)">이 결과로 부동산 상담 신청하기</button>
+    <button class="text-link" onclick="showScreen('home')">홈으로 돌아가기</button>
+  </section>
+
+  <!-- 업체 미리보기 -->
+  <section class="screen" data-screen="vendor-preview">
+    <h1 id="vpTitle">이런 업체들이 있어요</h1>
+    <p class="sub" id="vpSub">요청을 남기면 이 중 조건에 맞는 업체가 먼저 연락드려요.</p>
+
+    <div class="preview-note">실제 매칭되는 업체는 지역·일정에 따라 아래 예시와 다를 수 있어요. 모두 사업자 확인을 거친 업체예요.</div>
+
+    <div class="card-list" id="vendorList"></div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="goToQuickForm(state.category, state.fromAppraisal)">요청 남기기</button>
+  </section>
+
+  <!-- 폐업 체크리스트 - 입력 -->
+  <section class="screen" data-screen="checklist-form">
+    <h1>폐업 체크리스트<br>법정기한을 한눈에</h1>
+    <p class="sub">날짜를 입력하면 놓치면 손해보는 신고 기한을 정리해드려요.</p>
+
+    <label for="clDate">폐업 예정일</label>
+    <input type="date" id="clDate">
+
+    <div class="checkbox-row" style="margin-top:18px;">
+      <input type="checkbox" id="clStaff">
+      <label for="clStaff" class="txt" style="margin:0; font-weight:400;">직원이 있어요 (4대보험 상실신고 대상)</label>
+    </div>
+
+    <label for="clLeaseEnd">임대차 계약 종료일 (선택)</label>
+    <input type="date" id="clLeaseEnd">
+    <div class="hint">입력하면 권리금 회수기회 보호 시작일도 같이 알려드려요</div>
+
+    <div class="error" id="clError">폐업 예정일을 입력해주세요.</div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="runChecklist()">체크리스트 만들기</button>
+  </section>
+
+  <!-- 폐업 체크리스트 - 결과 -->
+  <section class="screen" data-screen="checklist-result">
+    <h1>이 순서대로 준비하세요</h1>
+    <p class="sub">날짜가 빠른 순서예요.</p>
+
+    <div class="breakdown" id="clList"></div>
+
+    <div class="disclaimer">법령에 근거한 일반적인 기한 안내예요. 계약서·상황에 따라 달라질 수 있어 정확한 판단은 세무사·전문가 상담이 필요해요.</div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="goToVendorPreview('tax', false)">세무 신고 상담 신청하기</button>
+    <button class="text-link" onclick="showScreen('home')">홈으로 돌아가기</button>
+  </section>
+
+  <!-- 폐업 총비용 계산기 - 입력 -->
+  <section class="screen" data-screen="cost-form">
+    <h1>폐업하는 데<br>얼마나 들까?</h1>
+    <p class="sub">철거·원상복구비와 남은 임대료를 더해서 계산해드려요.</p>
+
+    <label for="ctPyeong">평수</label>
+    <input type="number" id="ctPyeong" placeholder="예) 15" min="1" max="200">
+
+    <label for="ctRentMonths">남은 임대차 개월 수</label>
+    <input type="number" id="ctRentMonths" placeholder="예) 3" min="0" max="60">
+
+    <label for="ctRent">월세 (원)</label>
+    <input type="number" id="ctRent" placeholder="예) 2500000" min="0">
+
+    <div class="error" id="ctError">모든 항목을 채워주세요.</div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="runCostCalc()">비용 계산하기</button>
+  </section>
+
+  <!-- 폐업 총비용 계산기 - 결과 -->
+  <section class="screen" data-screen="cost-result">
+    <h1>예상 폐업 비용이에요</h1>
+    <p class="sub">아래 항목을 더한 범위예요.</p>
+
+    <div class="result-total">
+      <div class="label">예상 폐업 총비용</div>
+      <div class="value" id="ctTotalRange">-</div>
+    </div>
+
+    <div class="breakdown" id="ctBreakdown"></div>
+
+    <div class="disclaimer">부가세 정산 등 세금 관련 비용은 사업장마다 달라 이 계산에는 포함하지 않았어요. 정확한 금액은 세무사 상담을 받아보세요.</div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="goToVendorPreview('demolition', false)">철거 견적 신청하기</button>
+    <button class="text-link" onclick="showScreen('home')">홈으로 돌아가기</button>
+  </section>
+
+  <!-- 권리금 회수기회 진단 - 입력 -->
+  <section class="screen" data-screen="recovery-form">
+    <h1>권리금,<br>받을 수 있을까?</h1>
+    <p class="sub">몇 가지만 답하면 권리금 회수기회 보호 대상인지 알려드려요.</p>
+
+    <label for="rcLeaseEnd">임대차 계약 종료일</label>
+    <input type="date" id="rcLeaseEnd">
+
+    <div class="checkbox-row" style="margin-top:18px;">
+      <input type="checkbox" id="rcRebuild">
+      <label for="rcRebuild" class="txt" style="margin:0; font-weight:400;">임대인이 재건축·철거 계획을 이미 통보했어요</label>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="rcOverdue">
+      <label for="rcOverdue" class="txt" style="margin:0; font-weight:400;">최근 3개월치 이상 월세를 연체한 적 있어요</label>
+    </div>
+
+    <div class="error" id="rcError">계약 종료일을 입력해주세요.</div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="runRecoveryCheck()">진단하기</button>
+  </section>
+
+  <!-- 권리금 회수기회 진단 - 결과 -->
+  <section class="screen" data-screen="recovery-result">
+    <h1 id="rcResultTitle">진단 결과예요</h1>
+    <p class="sub" id="rcResultSub"></p>
+
+    <div class="result-total">
+      <div class="label">권리금 회수기회 보호 시작일</div>
+      <div class="value" id="rcStartDate">-</div>
+    </div>
+
+    <div class="disclaimer">이 진단은 상가건물 임대차보호법 제10조의4를 기준으로 한 참고용 정보이며 법률 자문이 아니에요. 정확한 판단은 변호사·공인중개사 상담이 필요해요.</div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="goToVendorPreview('realestate', false)">부동산 상담 신청하기</button>
+    <button class="text-link" onclick="showScreen('home')">홈으로 돌아가기</button>
+  </section>
+
+  <!-- 지원사업 모아보기 -->
+  <section class="screen" data-screen="grants-list">
+    <h1>받을 수 있는 지원사업,<br>모아봤어요</h1>
+    <p class="sub">정부·지자체 소상공인 지원사업을 마감 임박한 순서로 보여드려요.</p>
+
+    <label style="margin-top: 0;">마감 임박</label>
+    <div class="breakdown" id="grantsUrgent" style="margin-bottom: 20px;"></div>
+
+    <label>새로 나온 지원사업</label>
+    <div class="breakdown" id="grantsNew"></div>
+
+    <div class="disclaimer" style="margin-top: 16px;" id="grantsSourceNote">지원사업 정보는 예시 데이터예요. 실제 서비스에서는 기업마당·K-Startup 공공데이터 API와 연동할 예정이에요. 최종 신청 자격은 반드시 공식 공고를 기준으로 확인하세요.</div>
+
+    <div class="spacer"></div>
+    <button class="text-link" onclick="showScreen('home')">홈으로 돌아가기</button>
+  </section>
+
+  <!-- 범용 요청폼 -->
+  <section class="screen" data-screen="quick-form">
+    <h1 id="qfTitle">요청을 남겨주세요</h1>
+    <p class="sub" id="qfSub">연락처를 남기면 가게이음이 업체에 전달해드려요.</p>
+
+    <div class="context-box" id="qfContext" style="display:none;">
+      <div class="dot"></div>
+      <p id="qfContextText"></p>
+    </div>
+
+    <label for="qfAddress">지역/주소</label>
+    <input type="text" id="qfAddress" placeholder="예) 서울 마포구 동교동">
+
+    <label for="qfPhone">연락처</label>
+    <input type="tel" id="qfPhone" placeholder="010-0000-0000">
+
+    <label for="qfMemo">요청 메모 (선택)</label>
+    <textarea id="qfMemo" rows="3" placeholder="예) 이번 주 안에 견적 받고 싶어요"></textarea>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="qfAgree">
+      <label for="qfAgree" class="txt" style="margin:0; font-weight:400;">
+        본인은 가게이음이 선택한 업체에게 위 연락처와 요청 정보를 전달하는 데 동의합니다. 업체는 이 정보를 상담 목적 외에는 사용할 수 없습니다.
+      </label>
+    </div>
+    <div class="error" id="qfError">연락처 입력과 개인정보 제공 동의가 필요해요.</div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="submitQuickForm()">무료로 요청 남기기</button>
+  </section>
+
+  <!-- 완료 -->
+  <section class="screen" data-screen="done">
+    <div class="done-wrap">
+      <div class="icon">✓</div>
+      <h2>신청이 접수됐어요</h2>
+      <p id="doneText">담당 업체가 확인 후 영업일 기준 1~2일 안에 남겨주신 연락처로 연락드릴게요.</p>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn secondary" onclick="showScreen('home')">홈으로 돌아가기</button>
+  </section>
+</div>
+
+<script>
+  var state = { screen: 'home', result: null, category: null, fromAppraisal: false };
+
+  var CATEGORIES = [
+    { id: 'appraisal', name: '권리금 진단', tag: '내 가게 적정가 확인', icon: '진단', badge: '무료' },
+    { id: 'checklist', name: '폐업 체크리스트', tag: '법정기한 한눈에', icon: '기한', badge: '무료' },
+    { id: 'cost', name: '폐업 총비용 계산기', tag: '얼마 드는지 확인', icon: '비용', badge: '무료' },
+    { id: 'recovery', name: '권리금 회수기회 진단', tag: '보호 대상인지 확인', icon: '회수', badge: '무료' },
+    { id: 'grants', name: '지원사업 모아보기', tag: '정부·지자체 공고', icon: '공고', badge: '무료' },
+    { id: 'realestate', name: '부동산 상담', tag: '권리금·매물 상담', icon: '부동산' },
+    { id: 'demolition', name: '철거·원상복구', tag: '견적 비교', icon: '철거' },
+    { id: 'tax', name: '폐업 신고·세무', tag: '세무사 연결', icon: '세무' },
+    { id: 'equipment', name: '집기 매입', tag: '중고 매입 견적', icon: '집기' }
+  ];
+
+  var CATEGORY_LABEL = {
+    realestate: '부동산 상담', demolition: '철거·원상복구',
+    tax: '폐업 신고·세무', equipment: '집기 매입'
+  };
+
+  // 실제 서비스에서는 입점 심사를 거친 업체 DB에서 지역·카테고리로 필터링해 불러온다.
+  // 이 MVP는 입점 업체가 아직 없는 콜드스타트 단계라, 사용자 이해를 돕기 위한 예시 표본을 고정값으로 둔다. [준비물: 실제 입점 업체]
+  var VENDORS = {
+    realestate: [
+      { name: '동교부동산공인중개사', desc: '상가 권리금 거래 15년, 마포·서대문 전문', rating: '후기 4.8 (32건)', area: '서울 서대문·마포' },
+      { name: '연남스퀘어부동산', desc: '카페·음식점 매물 특화 중개', rating: '후기 4.6 (18건)', area: '서울 마포구' },
+      { name: '상가로드 공인중개사', desc: '권리금 협상 대행 가능', rating: '후기 4.7 (25건)', area: '서울 전역' }
+    ],
+    demolition: [
+      { name: '클린철거', desc: '주방·인테리어 원상복구 전문', rating: '후기 4.9 (41건)', area: '서울·경기' },
+      { name: '신속철거서비스', desc: '당일 견적, 익일 착수 가능', rating: '후기 4.5 (20건)', area: '서울 전역' },
+      { name: '원상복구철거팀', desc: '임대차 원상복구 특화, 하자 보증', rating: '후기 4.7 (15건)', area: '서울·인천' }
+    ],
+    tax: [
+      { name: '마포세무회계사무소', desc: '폐업신고·부가세 확정신고 전문', rating: '후기 4.8 (28건)', area: '서울 전역' },
+      { name: '소상공인세무센터', desc: '폐업 절차 원스톱 안내', rating: '후기 4.6 (22건)', area: '서울·경기' },
+      { name: '정직한세무사사무소', desc: '폐업 후 종합소득세까지 관리', rating: '후기 4.9 (19건)', area: '서울 전역' }
+    ],
+    equipment: [
+      { name: '주방설비매입센터', desc: '주방기기·냉장고 전문 매입', rating: '후기 4.7 (33건)', area: '서울·경기' },
+      { name: '중고집기마켓', desc: '인테리어 집기 일괄 매입', rating: '후기 4.5 (24건)', area: '서울 전역' },
+      { name: '그린리사이클', desc: '당일 방문 견적, 즉시 매입', rating: '후기 4.6 (17건)', area: '서울·인천' }
+    ]
+  };
+
+  // 지원사업 프록시 서버(Cloudflare Worker) 연동.
+  // grants-proxy-worker.js를 Cloudflare Workers에 배포하면 https://<이름>.<계정>.workers.dev/grants
+  // 형태의 주소가 생긴다. 그 주소를 아래에 넣으면 실제 공고로 자동 전환된다.
+  // 진짜 crtfcKey는 이 파일이 아니라 Worker 쪽 환경변수에만 있어서 브라우저에 노출되지 않는다.
+  // 비어 있거나 호출이 실패하면 예시 데이터로 자동 대체된다.
+  var GRANTS_PROXY_URL = '';
+
+  async function fetchLiveGrants() {
+    if (!GRANTS_PROXY_URL) return null;
+    try {
+      var res = await fetch(GRANTS_PROXY_URL);
+      if (!res.ok) return null;
+      var data = await res.json();
+      if (!data || data.error || !data.urgent) return null;
+      return data;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // 콜드스타트 및 프록시 미연동/호출 실패 시 대체용 예시 데이터
+  var GRANTS_URGENT = [
+    { title: '희망리턴패키지 2026년 원스톱폐업지원 모집 공고', region: '전국', dday: 1 },
+    { title: '서울시 소상공인 재창업 사업화 지원사업 접수 마감', region: '서울', dday: 3 },
+    { title: '경기도 소상공인 폐업 컨설팅 지원 재공고', region: '경기도', dday: 4 }
+  ];
+  var GRANTS_NEW = [
+    { title: '소상공인시장진흥공단 정책자금 융자 지원 공고', region: '전국', dday: 22 },
+    { title: '중소벤처기업부 재도전 성공패키지 참여기업 모집', region: '전국', dday: 18 },
+    { title: '서울시 폐업 소상공인 심리상담 지원사업', region: '서울', dday: 30 },
+    { title: '인천시 소상공인 점포철거비 지원사업 공고', region: '인천', dday: 15 }
+  ];
+
+  function rowHtml(g) {
+    var urgentClass = g.dday <= 3 ? ' urgent' : '';
+    return '<div class="grant-row">' +
+      '<div><div class="g-title">' + g.title + '</div><div class="g-region">' + g.region + '</div></div>' +
+      '<div class="grant-dday' + urgentClass + '">D-' + g.dday + '</div>' +
+      '</div>';
+  }
+
+  async function renderGrants() {
+    var urgentEl = document.getElementById('grantsUrgent');
+    var newEl = document.getElementById('grantsNew');
+    var sourceNoteEl = document.getElementById('grantsSourceNote');
+
+    // 프록시가 연동돼 있으면 잠깐 로딩 표시 후 실데이터로 교체, 아니면 바로 예시 데이터 표시
+    if (GRANTS_PROXY_URL) {
+      urgentEl.innerHTML = '<div class="grant-row"><div class="g-title">공고 불러오는 중…</div></div>';
+      newEl.innerHTML = '';
+    }
+
+    var live = await fetchLiveGrants();
+    if (live && live.urgent.length) {
+      urgentEl.innerHTML = live.urgent.map(rowHtml).join('');
+      newEl.innerHTML = live.fresh.map(rowHtml).join('');
+      if (sourceNoteEl) sourceNoteEl.textContent = '기업마당 오픈API에서 실시간으로 불러온 공고예요.';
+    } else {
+      urgentEl.innerHTML = GRANTS_URGENT.map(rowHtml).join('');
+      newEl.innerHTML = GRANTS_NEW.map(rowHtml).join('');
+      if (sourceNoteEl) sourceNoteEl.textContent = '지원사업 정보는 예시 데이터예요. 실제 서비스에서는 기업마당·K-Startup 공공데이터 API와 연동할 예정이에요. 최종 신청 자격은 반드시 공식 공고를 기준으로 확인하세요.';
+    }
+  }
+
+  var INDUSTRY_MULTIPLIER = { "카페": 14, "음식점": 16, "주점": 12, "미용실": 18, "편의점": 10, "기타": 13 };
+  var LOCATION_GRADE_COEFFICIENT = { A: 1200000, B: 700000, C: 400000, D: 200000 };
+
+  function renderHome() {
+    var html = '';
+    CATEGORIES.forEach(function (c) {
+      html += '<button type="button" class="cat-tile' + (c.wide ? ' wide' : '') + '" onclick="selectCategoryTile(\'' + c.id + '\')">' +
+        (c.badge ? '<div class="cat-badge">' + c.badge + '</div>' : '') +
+        '<div class="cat-icon">' + c.icon + '</div>' +
+        '<div><div class="cat-name">' + c.name + '</div><div class="cat-tag">' + c.tag + '</div></div>' +
+        '</button>';
+    });
+    document.getElementById('catGrid').innerHTML = html;
+  }
+
+  function selectCategoryTile(id) {
+    if (id === 'appraisal') {
+      state.fromAppraisal = false;
+      showScreen('appraisal-form');
+    } else if (id === 'checklist') {
+      showScreen('checklist-form');
+    } else if (id === 'cost') {
+      showScreen('cost-form');
+    } else if (id === 'recovery') {
+      showScreen('recovery-form');
+    } else if (id === 'grants') {
+      renderGrants();
+      showScreen('grants-list');
+    } else {
+      goToVendorPreview(id, false);
+    }
+  }
+
+  function goToVendorPreview(categoryId, fromAppraisal) {
+    state.category = categoryId;
+    state.fromAppraisal = !!fromAppraisal;
+
+    document.getElementById('vpTitle').textContent = CATEGORY_LABEL[categoryId] + ' 업체, 이런 곳들이 있어요';
+    document.getElementById('vpSub').textContent =
+      '요청을 남기면 이 중 조건에 맞는 ' + CATEGORY_LABEL[categoryId] + ' 업체가 먼저 연락드려요.';
+
+    var list = VENDORS[categoryId] || [];
+    var html = '';
+    list.forEach(function (v) {
+      html += '<div class="vendor-card">' +
+        '<div class="v-top"><div class="v-name">' + v.name + '</div>' +
+        '<div class="badge">' + CATEGORY_LABEL[categoryId] + '</div></div>' +
+        '<div class="v-row">' + v.desc + '</div>' +
+        '<div class="v-row"><b>서비스 지역</b> ' + v.area + '</div>' +
+        '<div class="v-rating">' + v.rating + '</div>' +
+        '</div>';
+    });
+    document.getElementById('vendorList').innerHTML = html;
+
+    showScreen('vendor-preview');
+  }
+
+  function calcFacilityPremium(investment, monthsElapsed) {
+    var depreciationMonths = 48;
+    var monthlyRate = 1 / depreciationMonths;
+    var remainingRatio = Math.max(1 - monthlyRate * monthsElapsed, 0.10);
+    return Math.round(investment * remainingRatio);
+  }
+
+  function calcBusinessPremium(monthlyProfit, industry) {
+    var m = INDUSTRY_MULTIPLIER[industry] || INDUSTRY_MULTIPLIER["기타"];
+    return Math.round(monthlyProfit * m);
+  }
+
+  // 실제 서비스에서는 주소를 지오코딩 API로 좌표 변환한 뒤
+  // 소상공인시장진흥공단 상권정보 API로 업소밀도를 조회해 A~D를 자동 판별한다.
+  // 이 MVP는 API 키가 없는 클라이언트 전용 데모라 기본값 C로 고정한다. [준비물: 지오코딩+상권정보 API 키]
+  function resolveLocationGrade(address) { return "C"; }
+
+  function calcLocationPremium(pyeong, grade) {
+    var coef = LOCATION_GRADE_COEFFICIENT[grade] || LOCATION_GRADE_COEFFICIENT["C"];
+    return Math.round(pyeong * coef);
+  }
+
+  function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtDate(d) { return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()); }
+  function addDays(d, days) { var r = new Date(d); r.setDate(r.getDate() + days); return r; }
+  function daysInMonth(year, month) { return new Date(year, month + 1, 0).getDate(); }
+  function addMonths(d, months) {
+    // setMonth()은 월말 날짜에서 오버플로우가 나서(예: 12/31 - 1개월 -> 12/1)
+    // 절대 월 인덱스로 계산한 뒤 대상 월의 마지막 날짜로 클램프한다.
+    var totalMonths = d.getFullYear() * 12 + d.getMonth() + months;
+    var year = Math.floor(totalMonths / 12);
+    var month = totalMonths % 12;
+    if (month < 0) { month += 12; year -= 1; }
+    var day = Math.min(d.getDate(), daysInMonth(year, month));
+    return new Date(year, month, day);
+  }
+  function nextMonthDay(d, day) { return new Date(d.getFullYear(), d.getMonth() + 1, day); }
+  function parseDateInput(id) {
+    var v = document.getElementById(id).value;
+    return v ? new Date(v + 'T00:00:00') : null;
+  }
+
+  // 폐업 체크리스트: 사업자등록 폐업신고, 부가세 확정신고, 4대보험 상실신고,
+  // (선택) 계약갱신 결정 시점과 권리금 회수기회 보호 시작일을 폐업 예정일 기준으로 계산한다.
+  // 출처: 국세청 부가가치세 신고납부기한 / 4대보험 상실신고 기한 / 상가건물 임대차보호법 제10조·10조의4 [일반 안내, 법률자문 아님]
+  function runChecklist() {
+    var closeDate = parseDateInput('clDate');
+    var errEl = document.getElementById('clError');
+    if (!closeDate) { errEl.classList.add('show'); return; }
+    errEl.classList.remove('show');
+
+    var hasStaff = document.getElementById('clStaff').checked;
+    var leaseEnd = parseDateInput('clLeaseEnd');
+
+    var items = [];
+    items.push({ title: '사업자등록 폐업신고', date: closeDate, note: '폐업 즉시(지체없이) 신고, 부가세 확정신고와 함께 처리하는 게 일반적이에요' });
+    items.push({ title: '부가가치세 확정신고', date: nextMonthDay(closeDate, 25), note: '폐업일이 속한 달의 다음달 25일까지' });
+    if (hasStaff) {
+      items.push({ title: '건강보험 상실신고', date: addDays(closeDate, 14), note: '상실일(다음날)로부터 14일 이내' });
+      items.push({ title: '국민연금·고용·산재보험 상실신고', date: nextMonthDay(closeDate, 15), note: '퇴사일이 속한 달의 다음달 15일까지' });
+    }
+    if (leaseEnd) {
+      items.push({ title: '계약갱신 여부 결정·통보', date: addMonths(leaseEnd, -6), note: '계약종료 6개월~1개월 전(~' + fmtDate(addMonths(leaseEnd, -1)) + ') 사이에 정리해야 해요' });
+      items.push({ title: '권리금 회수기회 보호 시작', date: addMonths(leaseEnd, -6), note: '이 날부터 신규임차인을 구하고 권리금 계약을 진행할 수 있어요' });
+    }
+    items.sort(function (a, b) { return a.date - b.date; });
+
+    var html = '';
+    items.forEach(function (it) {
+      html += '<div class="breakdown-row">' +
+        '<div class="name">' + it.title + '</div>' +
+        '<div class="amt-wrap"><div class="amt">' + fmtDate(it.date) + '</div>' +
+        '<div class="note">' + it.note + '</div></div>' +
+        '</div>';
+    });
+    document.getElementById('clList').innerHTML = html;
+    showScreen('checklist-result');
+  }
+
+  // 폐업 총비용 계산기: 잔여 임대료 + 철거·원상복구 예상비용(평당 9만~25만원 벤치마크)
+  // 부가세 등 세금은 사업장마다 편차가 커 계산에서 제외하고 안내만 한다.
+  function runCostCalc() {
+    var pyeong = parseFloat(document.getElementById('ctPyeong').value);
+    var rentMonths = parseFloat(document.getElementById('ctRentMonths').value);
+    var rent = parseFloat(document.getElementById('ctRent').value);
+    var errEl = document.getElementById('ctError');
+
+    var valid = pyeong > 0 && !isNaN(rentMonths) && rentMonths >= 0 && !isNaN(rent) && rent >= 0;
+    if (!valid) { errEl.classList.add('show'); return; }
+    errEl.classList.remove('show');
+
+    var remainingRent = rentMonths * rent;
+    var demoLow = pyeong * 90000;
+    var demoHigh = pyeong * 250000;
+    var totalLow = remainingRent + demoLow;
+    var totalHigh = remainingRent + demoHigh;
+
+    document.getElementById('ctTotalRange').textContent = won(totalLow) + ' ~ ' + won(totalHigh);
+
+    var rows = [
+      { name: '남은 임대료', amt: won(remainingRent), note: '월세 × 남은 개월 수' },
+      { name: '철거·원상복구', amt: won(demoLow) + ' ~ ' + won(demoHigh), note: '[추정치] 평당 9만~25만원 벤치마크' },
+      { name: '부가세 등 정산', amt: '별도 확인 필요', note: '세무사 상담으로 정확한 금액 확인 필요' }
+    ];
+    var html = '';
+    rows.forEach(function (row) {
+      html += '<div class="breakdown-row">' +
+        '<div class="name">' + row.name + '</div>' +
+        '<div class="amt-wrap"><div class="amt">' + row.amt + '</div>' +
+        '<div class="note">' + row.note + '</div></div>' +
+        '</div>';
+    });
+    document.getElementById('ctBreakdown').innerHTML = html;
+    showScreen('cost-result');
+  }
+
+  // 권리금 회수기회 자가진단: 상가건물 임대차보호법 제10조의4 기준
+  // 임대인의 재건축·철거 계획 통보, 3기 이상 차임 연체 등은 예외사유에 해당할 수 있어
+  // 참고용으로만 안내하고 반드시 전문가 상담을 권한다.
+  function runRecoveryCheck() {
+    var leaseEnd = parseDateInput('rcLeaseEnd');
+    var errEl = document.getElementById('rcError');
+    if (!leaseEnd) { errEl.classList.add('show'); return; }
+    errEl.classList.remove('show');
+
+    var rebuild = document.getElementById('rcRebuild').checked;
+    var overdue = document.getElementById('rcOverdue').checked;
+    var protectStart = addMonths(leaseEnd, -6);
+
+    var titleEl = document.getElementById('rcResultTitle');
+    var subEl = document.getElementById('rcResultSub');
+
+    if (rebuild || overdue) {
+      titleEl.textContent = '보호 대상이 아닐 수 있어요';
+      var reasons = [];
+      if (rebuild) reasons.push('임대인의 재건축·철거 계획 통보');
+      if (overdue) reasons.push('3개월 이상 월세 연체');
+      subEl.textContent = reasons.join(', ') + ' 같은 사유가 있으면 권리금 회수기회 보호의 예외에 해당할 수 있어요.';
+    } else {
+      titleEl.textContent = '기본적으로 보호 대상이에요';
+      subEl.textContent = '계약종료 6개월 전부터 신규임차인을 구하고 권리금 계약을 진행할 수 있어요.';
+    }
+    document.getElementById('rcStartDate').textContent = fmtDate(protectStart);
+    showScreen('recovery-result');
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(function (el) {
+      el.classList.toggle('active', el.dataset.screen === id);
+    });
+    state.screen = id;
+
+    var isHome = id === 'home';
+    document.getElementById('logoArea').style.display = isHome ? 'block' : 'none';
+    var crumb = document.getElementById('crumbLabel');
+    var crumbText = {
+      'appraisal-form': '권리금 진단', 'appraisal-result': '권리금 진단',
+      'checklist-form': '폐업 체크리스트', 'checklist-result': '폐업 체크리스트',
+      'cost-form': '폐업 총비용 계산기', 'cost-result': '폐업 총비용 계산기',
+      'recovery-form': '권리금 회수기회 진단', 'recovery-result': '권리금 회수기회 진단',
+      'grants-list': '지원사업 모아보기',
+      'vendor-preview': state.category ? CATEGORY_LABEL[state.category] : '업체 보기',
+      'quick-form': state.category ? CATEGORY_LABEL[state.category] : '요청하기',
+      'done': '신청 완료'
+    }[id] || '';
+    crumb.textContent = crumbText;
+    crumb.style.display = isHome ? 'none' : 'block';
+
+    document.getElementById('backBtn').classList.toggle('show', !isHome && id !== 'done');
+    window.scrollTo(0, 0);
+  }
+
+  function goBack() {
+    if (state.screen === 'appraisal-form') { showScreen('home'); return; }
+    if (state.screen === 'appraisal-result') { showScreen('appraisal-form'); return; }
+    if (state.screen === 'checklist-form') { showScreen('home'); return; }
+    if (state.screen === 'checklist-result') { showScreen('checklist-form'); return; }
+    if (state.screen === 'cost-form') { showScreen('home'); return; }
+    if (state.screen === 'cost-result') { showScreen('cost-form'); return; }
+    if (state.screen === 'recovery-form') { showScreen('home'); return; }
+    if (state.screen === 'recovery-result') { showScreen('recovery-form'); return; }
+    if (state.screen === 'grants-list') { showScreen('home'); return; }
+    if (state.screen === 'vendor-preview') {
+      showScreen(state.fromAppraisal ? 'appraisal-result' : 'home');
+      return;
+    }
+    if (state.screen === 'quick-form') { showScreen('vendor-preview'); return; }
+    showScreen('home');
+  }
+
+  function runDiagnosis() {
+    var industry = document.getElementById('industry').value;
+    var pyeong = parseFloat(document.getElementById('pyeong').value);
+    var address = document.getElementById('address').value.trim();
+    var revenue = parseFloat(document.getElementById('revenue').value);
+    var profit = parseFloat(document.getElementById('profit').value);
+    var investment = parseFloat(document.getElementById('investment').value);
+    var months = parseFloat(document.getElementById('months').value);
+
+    var valid = pyeong > 0 && address.length > 0 && !isNaN(revenue) &&
+      !isNaN(profit) && !isNaN(investment) && !isNaN(months);
+
+    var errEl = document.getElementById('formError');
+    if (!valid) { errEl.classList.add('show'); return; }
+    errEl.classList.remove('show');
+
+    var facility = calcFacilityPremium(investment, months);
+    var business = calcBusinessPremium(profit, industry);
+    var grade = resolveLocationGrade(address);
+    var location = calcLocationPremium(pyeong, grade);
+    var total = facility + business + location;
+
+    state.result = {
+      industry: industry, pyeong: pyeong, address: address,
+      facility: facility, business: business, location: location,
+      totalLow: Math.round(total * 0.85), totalHigh: Math.round(total * 1.15)
+    };
+
+    renderResult();
+    showScreen('appraisal-result');
+  }
+
+  function renderResult() {
+    var r = state.result;
+    document.getElementById('totalRange').textContent = won(r.totalLow) + ' ~ ' + won(r.totalHigh);
+    var rows = [
+      { name: '시설권리금', amt: r.facility, note: '투자액에서 감가상각을 뺀 값' },
+      { name: '영업권리금', amt: r.business, note: '월순이익 × ' + r.industry + ' 업종 배수' },
+      { name: '바닥권리금', amt: r.location, note: '[추정치] 상권등급 기반 어림값' }
+    ];
+    var html = '';
+    rows.forEach(function (row) {
+      html += '<div class="breakdown-row">' +
+        '<div class="name">' + row.name + '</div>' +
+        '<div class="amt-wrap"><div class="amt">' + won(row.amt) + '</div>' +
+        '<div class="note">' + row.note + '</div></div>' +
+        '</div>';
+    });
+    document.getElementById('breakdownList').innerHTML = html;
+  }
+
+  function goToQuickForm(categoryId, fromAppraisal) {
+    state.category = categoryId;
+    state.fromAppraisal = !!fromAppraisal;
+
+    document.getElementById('qfTitle').textContent = CATEGORY_LABEL[categoryId] + ' 요청하기';
+    document.getElementById('qfSub').textContent =
+      '연락처를 남기면 ' + CATEGORY_LABEL[categoryId] + ' 업체에게 가게이음이 전달해드려요.';
+
+    var ctxBox = document.getElementById('qfContext');
+    if (fromAppraisal && state.result) {
+      document.getElementById('qfContextText').textContent =
+        '진단 결과 적정 권리금 ' + won(state.result.totalLow) + ' ~ ' + won(state.result.totalHigh) + ' — 이 내용도 함께 전달돼요';
+      ctxBox.style.display = 'flex';
+      document.getElementById('qfAddress').value = state.result.address || '';
+    } else {
+      ctxBox.style.display = 'none';
+    }
+
+    showScreen('quick-form');
+  }
+
+  function submitQuickForm() {
+    var address = document.getElementById('qfAddress').value.trim();
+    var phone = document.getElementById('qfPhone').value.trim();
+    var agree = document.getElementById('qfAgree').checked;
+    var errEl = document.getElementById('qfError');
+
+    if (address.length < 2 || phone.length < 9 || !agree) {
+      errEl.classList.add('show');
+      return;
+    }
+    errEl.classList.remove('show');
+
+    document.getElementById('doneText').textContent =
+      CATEGORY_LABEL[state.category] + ' 업체가 확인 후 영업일 기준 1~2일 안에 남겨주신 연락처로 연락드릴게요.';
+    showScreen('done');
+  }
+
+  renderHome();
+</script>
+</body>
+</html>
